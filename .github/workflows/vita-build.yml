@@ -14,7 +14,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Install the libraries (vdpm also installs the parts they need)
-        run: vdpm vitaGL && vdpm sdl2 && vdpm libpng && vdpm zlib
+        # the image comes with sdl2_vitagl; the port is built with the plain sdl2 package, so swap it (yes to the question)
+        run: vdpm vitaGL && (yes | vdpm sdl2) && vdpm libpng && vdpm zlib
       - name: Configure
         run: cmake -S . -B build-vita -DCMAKE_TOOLCHAIN_FILE=$VITASDK/share/vita.toolchain.cmake -DCMAKE_BUILD_TYPE=Release
       - name: Build
