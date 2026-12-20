@@ -109,6 +109,11 @@ target_compile_options(SheepD3D PRIVATE
         )
 
 target_link_options(SheepD3D PRIVATE -Wl,--gc-sections)
+# vita-elf-create appends the module's SCE tables after the code (segment 0). The SDK's linker script (armvita.x)
+# starts the data at the next 64 KiB boundary, so the free room there depends on the code's size by chance: with
+# other SDK/vitaGL versions it was too small ("Cannot allocate ... bytes for SCE data at end of segment 0; segment 1
+# overlaps"). __sce_headroom, read by that script, always leaves at least 64 KiB more (address space only).
+target_link_options(SheepD3D PRIVATE -Wl,--defsym=__sce_headroom=0x10000)
 
 # ---------------------------------------------------------------------------
 # Libraries: vitaGL and what it needs, SDL2 (audio, threads, the log) and the system modules it uses, libpng
