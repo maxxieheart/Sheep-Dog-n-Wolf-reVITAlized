@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The LiveArea (the screen after tapping the bubble): a background (840 x 500) and the start gate (280 x 158),
+     both 8-bit indexed PNGs. vita.cmake packs this with vita/local/livearea/bg.png and startup.png, made from your
+     own copy of the game and never committed; without them with the public build's own bg.png and startup.png
+     beside this file (tools/vita_livearea.py, no game art). -->
+<livearea style="a1" format-ver="01.00" content-rev="1">
+  <livearea-background>
+    <image>bg.png</image>
+  </livearea-background>
+  <gate>
+    <startup-image>startup.png</startup-image>
+  </gate>
+</livearea>

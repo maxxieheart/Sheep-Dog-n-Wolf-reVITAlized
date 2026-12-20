@@ -1,0 +1,21 @@
+# Builds the PS Vita version on every push and pull request, to catch mistakes early. No game files are used or
+# needed: only the program is built, with the public bubble, LiveArea and trophy pack. Nothing is published.
+name: PS Vita build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  vita:
+    name: PS Vita (SheepD3D.vpk)
+    runs-on: ubuntu-latest
+    container: vitasdk/vitasdk:latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install the libraries (vdpm also installs the parts they need)
+        run: vdpm vitaGL && vdpm sdl2 && vdpm libpng && vdpm zlib
+      - name: Configure
+        run: cmake -S . -B build-vita -DCMAKE_TOOLCHAIN_FILE=$VITASDK/share/vita.toolchain.cmake -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build-vita -j4
