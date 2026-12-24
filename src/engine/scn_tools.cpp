@@ -43,6 +43,7 @@ struct DavDirectory {
 #include "progress.h"
 #include "../app/app_main.h"
 #include "id_list.h"
+#include "mods/mods.h"
 void Scenaric_RegisterClass_2(u16 classId, ScnObject *(*factory)(void *), u32 classFlags, u16 iconIdA, u16 iconIdB);
 
 extern u32 g_gameFlags;
@@ -98,6 +99,7 @@ s32 Scenaric_FindByClass(u16 classId, ScnObject **out, s32 maximum)
         u16 index;
         ScnObject *object;
     } w;
+    ScnObject *removed = 0; /* Rewooled: one a mod's level patch removed (mods/mods.h) */
     w.count = 0;
     w.cursor = g_scnObjects;
     for (w.index = 0; w.index < g_scnObjectCount; w.index++, w.cursor++) {
@@ -105,12 +107,20 @@ s32 Scenaric_FindByClass(u16 classId, ScnObject **out, s32 maximum)
         if (w.object) {
             w.objectClass = w.object->classId;
             if (w.objectClass == classId) {
+                if (Mods_IsRemoved(w.object->record) && Mods_NeedsClass(classId) != 3) {
+                    removed = w.object;
+                    continue;
+                }
                 out[w.count] = w.object;
                 w.count++;
                 if (w.count == maximum)
                     return w.count;
             }
         }
+    }
+    if (w.count == 0 && removed && Mods_NeedsClass(classId)) {
+        out[0] = removed;
+        w.count = 1;
     }
     return w.count;
 }

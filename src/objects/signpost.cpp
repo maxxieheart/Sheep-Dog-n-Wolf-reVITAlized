@@ -38,6 +38,7 @@ extern Wolf *g_pWolf;
 #include "../engine/scn_tools.h"
 #include "../engine/id_list.h"
 #include "../engine/interface.h"
+#include "../engine/mods/mods.h"
 #include "camera.h"
 u8 g_signPostReadCount;
 void Ui_DrawTextBox(TextBox *box, u16 lineCount);
@@ -128,6 +129,8 @@ void SignPost::PostLoadInit()
         anvil = 0;
     else
         anvil = Scenaric_FindByIdList((u16)anvilId);
+    if (anvil && Mods_IsRemoved(anvil->record)) /* Rewooled: a mod's level patch removed it: it would never land */
+        anvil = 0;
     distance = (u16)Scn_GetPropU32(rec, 0);
     state = SIGNPOST_ST_IDLE;
     wolfFrozen = 0;

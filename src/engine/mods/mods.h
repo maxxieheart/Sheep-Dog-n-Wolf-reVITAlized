@@ -38,6 +38,15 @@ unsigned Mods_WarRoom(const char *warPath);
 void Mods_ApplyLevel(unsigned char *blob, unsigned **table, unsigned fileSize, unsigned room,
                      unsigned short *listCount, char ***lists);
 
+/* whether the object made from this record is one a level patch removed: a removed object the level still refers to is
+ * made all the same (the game follows such links without looking), but it never enters the world
+ * (ScnObject::AddToWorld). */
+int Mods_IsRemoved(const void *record);
+/* whether the game cannot do without the objects of a class (kNeeds in mods.cpp): 0 no; 1 it needs one of them; 2 all
+ * of them made; 3 all of them made and found. Scenaric_FindByClass finds a removed one if there is no other (1, 2), or
+ * always (3). */
+int Mods_NeedsClass(unsigned classId);
+
 /* Load_WarMeshes: the models the level's patches imported (Mods_ApplyLevel), to build their meshes from their own
  * files: import i's resource index in this level, its resource number in its file, and that file's .WAR path (its
  * .DAV beside it); 0 past the last. Then Mods_ImportDone(i, ok): its type set to the model's, or (not ok) it and the

@@ -25,6 +25,7 @@
 #include <system_error>
 #include <vector>
 
+#include "../../include/scenaric_props.h"
 #include "../../platform/platform.h"
 #include "mods.h"
 
@@ -264,6 +265,120 @@ bool FindExport(const unsigned char *image, unsigned size, const unsigned *table
         return false;
     }
     return false;
+}
+
+/* the records of the removed objects the level still needs (KeepNeeded, Mods_IsRemoved) */
+std::vector<const unsigned char *> s_removed;
+
+/* what the game's code takes for granted about a class (Mods_NeedsClass):
+ *   1  it looks for one in the level (Scenaric_FindByClass, or a pointer set when it was made) and uses it whether or
+ *      not there is one: the bees and the automatic doors look for Sam, Sam for the sheep, the jail's key for the jail
+ *   2  one of them prepares what the others use (the first ghost draws the maze they all walk)
+ *   3  they act as a group of a fixed number */
+const struct {
+    unsigned short classId;
+    unsigned char need;
+} kNeeds[] = {
+    {CLASSID_SAM, 1},          {CLASSID_SHEEP, 1},        {CLASSID_ROBOT, 1},         {CLASSID_ICECUBE, 1},
+    {CLASSID_FROZENRIVER, 1},  {CLASSID_SWIRLSIGN, 1},    {CLASSID_ELMER, 1},         {CLASSID_CANNONBALL, 1},
+    {CLASSID_CANONDUMMY, 1},   {CLASSID_HONEYPOT, 1},     {CLASSID_MCARDMANAGER, 1},  {CLASSID_WATCH, 1},
+    {CLASSID_JAIL, 1},         {CLASSID_GHOSTCOSTUME, 1}, {CLASSID_HOOVER, 1},        {CLASSID_INFLATABLESHEEP, 1},
+    {CLASSID_CHRONOMETER, 1},  {CLASSID_TRAIN, 1},        {CLASSID_FALLINGGATE2, 1},  {CLASSID_TIMEMACHINESPHERE, 1},
+    {CLASSID_GHOSTHALO, 1},    {CLASSID_FIREBALL, 1},     {CLASSID_MARVIN, 1},        {CLASSID_GHOST, 2},
+    {CLASSID_DANCINGGHOST, 3}, {CLASSID_PRAYINGGHOST, 3},
+};
+
+/* `<res> remove` gives an object's record the type 1, and the game then makes no object from it. But many objects name
+ * others in their settings (a switch its gate, a mailbox what it delivers) through the export table, cinematics move
+ * objects by their resource number, and some look for a class (kNeeds); the game follows all three without looking
+ * whether the object is there. So a removed object that is still needed is made after all, but it never enters the world
+ * (ScnObject::AddToWorld): it is not drawn, does nothing and is not in the way, like an item still in its parcel. Ralph
+ * (class 0) always stays: no level runs without him. */
+void KeepNeeded(unsigned char *blob, unsigned size, unsigned *table, unsigned count)
+{
+    const unsigned kRemoved = 1, kObject = 5; /* levelpatch.c's TYPE_IGNORED and TYPE_SCENARIC */
+    auto word = [&](unsigned at) {
+        unsigned v;
+        memcpy(&v, blob + at, 4);
+        return v;
+    };
+    auto half = [&](unsigned at) { return (unsigned)(blob[at] | blob[at + 1] << 8); };
+    auto isObject = [&](unsigned i) { return (table[i] >> 24 & ~0x40u) == kObject; };
+    auto offset = [&](unsigned i) { return table[i] & 0xFFFFFF; };
+    auto classOf = [&](unsigned i) { return half(offset(i) + 0x0A); };
+
+    std::vector<unsigned> removed;
+    std::vector<unsigned> starts = {size}; /* where each piece of the image starts, which is where the one before ends */
+    unsigned exports = 0, cines = 0;
+    for (unsigned i = 0; i < count; i++) {
+        starts.push_back(offset(i));
+        if ((table[i] >> 24) == kRemoved)
+            removed.push_back(i);
+        else if ((table[i] >> 24) == 0x82) /* {u32 count; {u16 id, n; u32 offset[n]}[count]} */
+            exports = offset(i);
+        else if ((table[i] >> 24) == 0x85) /* {u32 count; {u16 id, tracks; u32 offset}[count]} */
+            cines = offset(i);
+    }
+    if (removed.empty())
+        return;
+    for (unsigned k = 0; cines && k < word(cines) && cines + 12 + 8 * k <= size; k++)
+        starts.push_back(word(cines + 8 + 8 * k));
+    std::sort(starts.begin(), starts.end());
+    auto end = [&](unsigned at) { return std::min(size, *std::upper_bound(starts.begin(), starts.end() - 1, at)); };
+
+    auto isNeeded = [&](unsigned index) {
+        int need = Mods_NeedsClass(classOf(index));
+        if (need >= 2)
+            return true;
+        if (need == 1) { /* is it the last one? */
+            unsigned i = 0;
+            while (i < count && !(isObject(i) && classOf(i) == classOf(index)))
+                i++;
+            if (i == count)
+                return true;
+        }
+        std::vector<unsigned> ids; /* the export ids it goes by */
+        for (unsigned r = 0, o = exports + 4; exports && r < word(exports) && o + 4 <= size; r++) {
+            unsigned n = half(o + 2);
+            for (unsigned k = 1; k <= n && o + 4 * k + 4 <= size; k++)
+                if (word(o + 4 * k) == offset(index))
+                    ids.push_back(half(o));
+            o += 4 + 4 * n;
+        }
+        for (unsigned i = 0; i < count && !ids.empty(); i++) {
+            if (!isObject(i))
+                continue;
+            unsigned props = offset(i) + 0x14, stop = std::min(end(offset(i)), props + 0x100);
+            for (unsigned o = props; o + 4 <= stop; o += 4)
+                if (std::find(ids.begin(), ids.end(), word(o)) != ids.end())
+                    return true;
+        }
+        for (unsigned k = 0; cines && k < word(cines) && cines + 12 + 8 * k <= size; k++) {
+            unsigned o = word(cines + 8 + 8 * k), stop = end(o);
+            for (o += 4; o + 4 <= stop; o += 4) /* a track starts u8 1 or 2 (an object), u8, u16 its resource */
+                if ((blob[o] == 1 || blob[o] == 2) && half(o + 2) == index)
+                    return true;
+        }
+        return false;
+    };
+    for (size_t i = 0; i < removed.size();) {
+        unsigned index = removed[i];
+        bool ralph = classOf(index) == CLASSID_WOLF;
+        if (!ralph && !isNeeded(index)) {
+            i++;
+            continue;
+        }
+        table[index] = kObject << 24 | offset(index);
+        if (ralph)
+            Platform_Log("SheepD3D: mods: %s: resource %u is Ralph, he cannot be removed", s_level.c_str(), index);
+        else
+            s_removed.push_back(blob + offset(index));
+        removed.erase(removed.begin() + i);
+        i = 0; /* it is made now, so what it names is needed too */
+    }
+    if (!s_removed.empty())
+        Platform_Log("SheepD3D: mods: %s: %u removed object(s) the level still refers to are kept out of the world",
+                     s_level.c_str(), (unsigned)s_removed.size());
 }
 
 void AddSounds(const std::string &snd, const unsigned short *ids, int n)
@@ -535,6 +650,7 @@ void Mods_ApplyLevel(unsigned char *blob, unsigned **table, unsigned fileSize, u
     s_imports.clear();
     s_sounds.clear();
     s_exports.clear();
+    s_removed.clear();
     s_levelTable = 0;
     s_blob = 0;
     if (s_patches.empty() || !blob || !table || !*table)
@@ -570,6 +686,7 @@ void Mods_ApplyLevel(unsigned char *blob, unsigned **table, unsigned fileSize, u
             levelpatch_apply(&target, patch.second.c_str(), kProps, (int)(sizeof(kProps) / sizeof(kProps[0])), PatchLog);
         Platform_Log("SheepD3D: mods: %s, %s: %d change(s) applied", patch.first.c_str(), s_level.c_str(), applied);
     }
+    KeepNeeded(blob, fileSize + room, *table, *(unsigned *)(blob + 0x0C));
     /* the named models (exports) the classes brought from other levels need and this level lacks, imported from the
      * level each came from (before the import list below is made, so their meshes are built too) */
     for (int k = 0; k < target.nclasses; k++) {
@@ -660,6 +777,19 @@ void Mods_ApplyLevel(unsigned char *blob, unsigned **table, unsigned fileSize, u
     s_patches.clear();
     s_listCount = 0;
     s_lists = 0;
+}
+
+int Mods_IsRemoved(const void *record)
+{
+    return !s_removed.empty() && std::find(s_removed.begin(), s_removed.end(), record) != s_removed.end();
+}
+
+int Mods_NeedsClass(unsigned classId)
+{
+    for (const auto &k : kNeeds)
+        if (k.classId == classId)
+            return k.need;
+    return 0;
 }
 
 int Mods_ImportCount() { return (int)s_imports.size(); }

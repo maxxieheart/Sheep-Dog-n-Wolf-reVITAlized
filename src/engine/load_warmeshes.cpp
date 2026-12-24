@@ -252,9 +252,9 @@ int Load_WarMeshes(const char *path, WarFile *war)
     g_texCount = 0;
     for (i = 0; i < war->header->resourceCount; i++) {
         switch (WAR_RES_TYPE(war->table[i]) & WAR_RES_TYPE_MASK) {
-            case WAR_RES_IGNORED_1:
+            case WAR_RES_IGNORED_1: /* an object a mod's level patch removed (Load_WAR refuses files that hold one) */
             case WAR_RES_IGNORED_2:
-                goto fail;
+                break;
             case WAR_RES_MESH:
             case WAR_RES_MODEL:
             case WAR_RES_MESH_B:

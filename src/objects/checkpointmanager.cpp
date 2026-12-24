@@ -54,7 +54,7 @@ void CheckpointManager::Update()
         CheckpointEntry *wolfEntry;
         s32 wolfBusy;
     } w;
-    if (sam && sam->HandleMessage(this, MSG_SAM_IS_RED, 0))
+    if (sam && (sam->flags & SCN_OF_IN_WORLD) && sam->HandleMessage(this, MSG_SAM_IS_RED, 0))
         lastChaseTime = g_gameTime;
     w.wolfBusy = g_pWolf->HandleMessage(this, MSG_WOLF_IS_DEAD, 0);
     if (g_gameTime >= lastChaseTime + 0x2000 && !w.wolfBusy && !(g_gameFlags & GF_FADE_RESTART)) {

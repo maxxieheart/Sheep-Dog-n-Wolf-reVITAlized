@@ -78,6 +78,7 @@ extern s32 g_dtRawMs;
 #include "prompt.h"
 #include "scn_tools.h"
 #include "progress_inventory.h"
+#include "mods/mods.h"
 extern Wolf *g_pWolf;
 extern u32 *g_screenLayerBase;
 
@@ -171,7 +172,8 @@ void Map::InitObject()
     slot = 0;
     for (itemCount = 0; slot < g_scnObjectCount; slot++) {
         inventoryClassIds[itemCount] = CLASSID_NONE;
-        if ((Scenaric_ClassFlags(g_scnObjects[slot]->GetClassId()) & SCN_CF_INVENTORY_ITEM) &&
+        if (!Mods_IsRemoved(g_scnObjects[slot]->record) &&
+            (Scenaric_ClassFlags(g_scnObjects[slot]->GetClassId()) & SCN_CF_INVENTORY_ITEM) &&
             !(Scenaric_ClassFlags(g_scnObjects[slot]->GetClassId()) & SCN_CF_COMPOSITE_ITEM))
             FindOrAddRow(g_scnObjects[slot]->GetClassId());
     }

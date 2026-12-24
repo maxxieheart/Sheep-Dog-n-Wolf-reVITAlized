@@ -24,7 +24,7 @@ include("$ENV{VITASDK}/share/vita.cmake" REQUIRED)
 
 set(VITA_TITLEID "SDWR00001") # four letters and five digits: the Vita's id for the installed game
 set(VITA_APP_NAME "Sheep, Dog 'n' Wolf reVITAlized") # the name under the bubble
-set(VITA_VERSION "01.00")
+set(VITA_VERSION "01.30") # version 1.3
 
 message(STATUS "SheepD3D: PS Vita/${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
 

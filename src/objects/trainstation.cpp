@@ -199,7 +199,7 @@ sptr TrainStation::HandleMessage(ScnObject *sender, u32 msgId, void *arg)
                 if (!commandPending) {
                     waypointIndex++;
                     if (waypointIndex == traj->count - 1 &&
-                        !trafficJams->HandleMessage(this, MSG_BULL_TARGET_QUERY, 0)) {
+                        (!trafficJams || !trafficJams->HandleMessage(this, MSG_BULL_TARGET_QUERY, 0))) {
                         waypoint = traj->pts[waypointIndex];
                         waypointHeading = Math_RadiansToAngle4096(
                             (float)atan2(traj->pts[waypointIndex].x - traj->pts[waypointIndex - 1].x,

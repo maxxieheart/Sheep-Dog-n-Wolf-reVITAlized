@@ -125,6 +125,7 @@ void Sam_Pirate::PostLoadInit()
     for (index = 0; index < nbCoins; ++index)
         coins[index] = 0;
     coinCount = Scenaric_FindByClass(CLASSID_GOLDENCOINS, coins, nbCoins);
+    nbCoins = coinCount; /* Rewooled: fewer when a mod's level patch removed some */
     Scenaric_FindByClass(CLASSID_FALLINGGATE2, &jailGate, 1);
     dustParams.vSpeed = -20;
     dustParams.life = 4096;

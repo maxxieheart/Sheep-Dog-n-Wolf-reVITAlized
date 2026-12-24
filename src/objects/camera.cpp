@@ -2647,7 +2647,9 @@ void Camera_UpdateScriptBlendIn(Camera *camera)
     CameraBlendWork w;
     {
         s32 squareX, squareY, dzSquared;
-        w.time = ((g_gameTime - g_camScriptStartTime) * 0x400) / g_camScriptBlendTime;
+        /* Rewooled: a second camera asked for during the glide sets a time of 0 (two geysers at once): the glide is over
+         * then; the original divided by it and crashed */
+        w.time = g_camScriptBlendTime ? ((g_gameTime - g_camScriptStartTime) * 0x400) / g_camScriptBlendTime : 0x400;
         Camera_EaseLerpVec3s(&g_camAimOffset, &g_camReqAimOffset, g_camEaseCurve, w.time, 10, 8);
         w.aim.x = g_camReqTarget.x + g_camAimOffset.x;
         w.aim.y = g_camReqTarget.y + g_camAimOffset.y;
@@ -2683,7 +2685,8 @@ void Camera_UpdateScriptToScript(Camera *camera)
         Vec3s eye;
         u16 unused02;
     } w;
-    w.time = ((g_gameTime - g_camScriptStartTime) * 0x400) / g_camScriptBlendTime;
+    w.time = g_camScriptBlendTime ? ((g_gameTime - g_camScriptStartTime) * 0x400) / g_camScriptBlendTime
+                                  : 0x400; /* Rewooled: as in Camera_UpdateScriptBlendIn */
     w.eye = g_camScriptPrevEye;
     Camera_EaseLerpVec3s(&w.eye, &g_camScriptEye, g_camEaseCurve, w.time, 10, 8);
     Camera_EaseLerpAngles(&camera->rot, &g_camScriptPrevRot, &g_camScriptRot, g_camEaseCurve, w.time, 10, 8);

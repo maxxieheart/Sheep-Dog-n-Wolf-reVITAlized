@@ -27,7 +27,8 @@
  *                                    <Level> can also be mod:<file>: <file>.WAR / .DAV in the mod's own folder, made by
  *                                    tools/make_model.py.
  *
- * Numbers are decimal or 0x hex. Removing an object that others refer to (a trajectory, a switch target) can crash. */
+ * Numbers are decimal or 0x hex. Removing an object that others refer to (a trajectory, a switch target) can crash.
+ * (Rewooled: it does not: mods.cpp KeepNeeded keeps such an object out of the world instead.) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

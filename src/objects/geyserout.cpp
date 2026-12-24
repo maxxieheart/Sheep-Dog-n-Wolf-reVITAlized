@@ -11,7 +11,8 @@
  * A defect worth recording: at the end of state 1, when the box has emptied and the camera flag is set, the branch
  * taken when `passenger` is NULL still reads passenger->classId. Every path that sets the camera
  * flag from a Salad or a generic object leaves passenger untouched, so a Salad riding the jet with no msg 0x2886
- * behind it dereferences a null pointer when it leaves the box.
+ * behind it dereferences a null pointer when it leaves the box. So does a restart while the jet still carries someone
+ * (Reset forgets the passenger, not the flag). Rewooled: fixed, that branch is gone (see Update).
  */
 
 #define SDW_MEMBERS_ScnObject            \
@@ -250,10 +251,9 @@ void GeyserOut::Update()
                         Camera_ReleaseAny();
                     else if (passenger->GetClassId() == CLASSID_WOLF || passenger->GetClassId() == CLASSID_BOX)
                         Camera_SetMode(CAM_FOLLOW, 0);
-                } else {
-                    if (passenger->GetClassId() == CLASSID_WOLF || passenger->GetClassId() == CLASSID_BOX)
-                        Camera_SetMode(CAM_FOLLOW, 0);
-                }
+                } /* Rewooled: the original asked for the passenger's class here too when there was none (a lettuce that
+                   * fell into the jet by itself, a restart while the jet carried someone) and crashed; the vortex took no
+                   * camera then, or the restart has given it back already */
                 ClearFlag(GEYSEROUT_F_WOLF_FROZEN);
             }
             if (AnimFlags(ANIM_F_FINISHED))

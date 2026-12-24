@@ -114,6 +114,7 @@ uptr *Res_GetValidatedIdList(u16 resId, u16 *outCount);
 #include "draw2d.h"
 #include "screen.h"
 #include "obj_grid.h"
+#include "mods/mods.h"
 #include "../app/app_main.h"
 class Instance;
 struct Animator;
@@ -664,6 +665,8 @@ void ScnObject::AddToWorld(Vec3s *posOrNull)
         pos = *posOrNull;
     else
         posOrNull = &pos;
+    if (Mods_IsRemoved(record)) /* Rewooled: a mod's level patch removed it (mods/mods.h) */
+        return;
     w.flags = flags;
     if (!(w.flags & SCN_OF_IN_WORLD)) {
         ObjGrid_CellFromXZ_Unclamped(posOrNull->x, posOrNull->z, &w.cellX, &w.cellZ);
@@ -1985,6 +1988,8 @@ s32 ScnObject::Scenaric_SendToClass(u16 classId, s32 msg, void *arg)
         s32 reply;
     } w;
     w.result = 0;
+    if (Mods_IsRemoved(record)) /* Rewooled: a removed mine is not to be found by the mine detectors */
+        return 0;
     w.count = (u16)Scenaric_FindByClass(classId, w.objects, 16);
     for (w.index = 0; w.index < w.count; w.index++) {
         w.reply = w.objects[w.index]->HandleMessage(this, msg, arg);
